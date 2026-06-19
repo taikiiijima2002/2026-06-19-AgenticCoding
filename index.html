@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハノイの塔 - 子ども向けパズルゲーム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Hiragino Sans', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .description {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .game-info {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1em;
+        }
+
+        .game-info p {
+            margin: 8px 0;
+            color: #333;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: #e8f0fe;
+            padding: 15px 20px;
+            border-radius: 10px;
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .game-board {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 15px;
+            min-height: 300px;
+        }
+
+        .peg-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+        }
+
+        .peg-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .peg {
+            width: 15px;
+            height: 200px;
+            background: #8B4513;
+            border-radius: 8px;
+            position: relative;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+        }
+
+        .disk-pile {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 3px;
+            width: 100%;
+            height: 100%;
+            pointer-events: auto;
+        }
+
+        .disk {
+            cursor: grab;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+            user-select: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-height: 20px;
+        }
+
+        .disk:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .disk.active {
+            opacity: 0.7;
+            cursor: grabbing;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .peg-container.highlight .peg {
+            background-color: rgba(255, 215, 61, 0.3);
+        }
+
+        .disk-1 {
+            width: 60px;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF5252 100%);
+        }
+
+        .disk-2 {
+            width: 90px;
+            background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%);
+        }
+
+        .disk-3 {
+            width: 120px;
+            background: linear-gradient(135deg, #FFD93D 0%, #FFC107 100%);
+        }
+
+        .disk-4 {
+            width: 150px;
+            background: linear-gradient(135deg, #6BCB77 0%, #4CAF50 100%);
+        }
+
+        .disk-5 {
+            width: 180px;
+            background: linear-gradient(135deg, #4D96FF 0%, #2196F3 100%);
+        }
+
+        .peg-base {
+            width: 80px;
+            height: 8px;
+            background: #8B4513;
+            border-radius: 4px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-hint {
+            background: #FFD93D;
+            color: #333;
+        }
+
+        .btn-hint:hover {
+            background: #FFC107;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 217, 61, 0.4);
+        }
+
+        .success-message {
+            display: none;
+            text-align: center;
+            background: linear-gradient(135deg, #6BCB77 0%, #4CAF50 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #FFC107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.95em;
+            color: #333;
+        }
+
+        .instructions h3 {
+            color: #FF8C00;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .instructions li {
+            padding: 5px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .instructions li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #FF8C00;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .game-board {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .peg {
+                height: 150px;
+            }
+
+            .stats {
+                flex-direction: column;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗼 ハノイの塔</h1>
+        <p class="description">すべてのディスクを右のペグに移動させよう！</p>
+
+        <div class="game-info">
+            <p><strong>ルール：</strong>大きいディスクの上に、小さいディスクしか置けません。</p>
+            <p><strong>目標：</strong>左のペグのすべてのディスクを、右のペグに移動させることです。</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">移動回数</div>
+                <div class="stat-value" id="moveCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">最小回数</div>
+                <div class="stat-value" id="minMoves">31</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">ディスク数</div>
+                <div class="stat-value" id="diskCount">5</div>
+            </div>
+        </div>
+
+        <div class="success-message" id="successMessage">
+            🎉 やったー！ すべてのディスクを移動できました！
+        </div>
+
+        <div class="game-board">
+            <div class="peg-container">
+                <div class="peg-label">スタート</div>
+                <div class="peg">
+                    <div class="disk-pile" id="peg-0"></div>
+                </div>
+                <div class="peg-base"></div>
+            </div>
+
+            <div class="peg-container">
+                <div class="peg-label">真ん中</div>
+                <div class="peg">
+                    <div class="disk-pile" id="peg-1"></div>
+                </div>
+                <div class="peg-base"></div>
+            </div>
+
+            <div class="peg-container">
+                <div class="peg-label">ゴール</div>
+                <div class="peg">
+                    <div class="disk-pile" id="peg-2"></div>
+                </div>
+                <div class="peg-base"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-reset" onclick="resetGame()">🔄 ゲームをリセット</button>
+            <button class="btn-hint" onclick="showHint()">💡 ヒント</button>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 遊び方</h3>
+            <ul>
+                <li>ディスク（円柱）をクリックして、別のペグにドラッグします</li>
+                <li>大きいディスクの上に小さいディスクは置けません</li>
+                <li>すべてのディスクを右のペグ（ゴール）に移動させたらクリア！</li>
+                <li>できるだけ少ない回数でクリアできるかな？</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const NUM_DISKS = 5;
+        let pegs = [[], [], []];
+        let moveCount = 0;
+        let draggedDisk = null;
+        let sourcePeg = null;
+        let draggedElement = null;
+
+        // ゲーム初期化
+        function initGame() {
+            pegs = [[], [], []];
+            moveCount = 0;
+            
+            // 最初のペグにすべてのディスクを配置（大きい順）
+            for (let i = NUM_DISKS; i >= 1; i--) {
+                pegs[0].push(i);
+            }
+            
+            renderGame();
+        }
+
+        // ゲーム描画
+        function renderGame() {
+            for (let i = 0; i < 3; i++) {
+                const pegElement = document.getElementById(`peg-${i}`);
+                pegElement.innerHTML = '';
+                
+                for (const disk of pegs[i]) {
+                    const diskElement = document.createElement('div');
+                    diskElement.className = `disk disk-${disk}`;
+                    diskElement.textContent = disk;
+                    diskElement.dataset.disk = disk;
+                    diskElement.dataset.peg = i;
+                    diskElement.addEventListener('mousedown', (e) => startDrag(e, i, disk, diskElement));
+                    pegElement.appendChild(diskElement);
+                }
+            }
+            
+            document.getElementById('moveCount').textContent = moveCount;
+        }
+
+        // ドラッグ開始
+        function startDrag(e, pegIndex, disk, diskElement) {
+            // 一番上のディスクだけ移動可能
+            if (pegs[pegIndex][pegs[pegIndex].length - 1] !== disk) {
+                return;
+            }
+            
+            e.preventDefault();
+            draggedDisk = disk;
+            sourcePeg = pegIndex;
+            draggedElement = diskElement;
+            
+            diskElement.classList.add('active');
+            
+            // マウス移動時のハンドラ
+            function onMouseMove(moveEvent) {
+                updateHighlight(moveEvent);
+            }
+            
+            // マウスアップ時のハンドラ
+            function onMouseUp(upEvent) {
+                diskElement.classList.remove('active');
+                removeHighlights();
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                
+                // ドロップ位置のペグを判定
+                const targetPeg = findTargetPeg(upEvent.clientX, upEvent.clientY);
+                if (targetPeg !== null) {
+                    moveDisk(targetPeg);
+                }
+                
+                draggedDisk = null;
+                sourcePeg = null;
+                draggedElement = null;
+            }
+            
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
+        // ハイライト更新
+        function updateHighlight(event) {
+            removeHighlights();
+            const targetPeg = findTargetPeg(event.clientX, event.clientY);
+            if (targetPeg !== null && targetPeg !== sourcePeg) {
+                const containers = document.querySelectorAll('.peg-container');
+                if (containers[targetPeg]) {
+                    containers[targetPeg].classList.add('highlight');
+                }
+            }
+        }
+
+        // ハイライト削除
+        function removeHighlights() {
+            document.querySelectorAll('.peg-container.highlight').forEach(el => {
+                el.classList.remove('highlight');
+            });
+        }
+
+        // ターゲットペグを検索
+        function findTargetPeg(x, y) {
+            const containers = document.querySelectorAll('.peg-container');
+            for (let i = 0; i < containers.length; i++) {
+                const rect = containers[i].getBoundingClientRect();
+                if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+                    return i;
+                }
+            }
+            return null;
+        }
+
+        // ディスク移動
+        function moveDisk(targetPegIndex) {
+            if (draggedDisk === null || sourcePeg === targetPegIndex) {
+                return;
+            }
+            
+            // ルールチェック：大きいディスクの上に小さいディスクのみ置ける
+            const targetPeg = pegs[targetPegIndex];
+            if (targetPeg.length > 0 && targetPeg[targetPeg.length - 1] < draggedDisk) {
+                alert('❌ 大きいディスクの上に小さいディスクしか置けません！');
+                return;
+            }
+            
+            // ディスク移動
+            pegs[sourcePeg].pop();
+            pegs[targetPegIndex].push(draggedDisk);
+            moveCount++;
+            
+            renderGame();
+            
+            // ゲーム完了チェック
+            checkCompletion();
+        }
+
+        // ゲーム完了チェック
+        function checkCompletion() {
+            if (pegs[2].length === NUM_DISKS) {
+                document.getElementById('successMessage').classList.add('show');
+                setTimeout(() => {
+                    alert(`🎉 成功！ ${moveCount} 回の移動でクリアしました！\n最小回数は ${Math.pow(2, NUM_DISKS) - 1} 回です。`);
+                }, 500);
+            }
+        }
+
+        // ゲームリセット
+        function resetGame() {
+            document.getElementById('successMessage').classList.remove('show');
+            initGame();
+        }
+
+        // ヒント表示
+        function showHint() {
+            const hintMessages = [
+                '💡 最初は一番小さいディスクを真ん中のペグに移動してみよう',
+                '💡 大きなディスクは最後に移動するんだよ',
+                '💡 最小回数は ' + (Math.pow(2, NUM_DISKS) - 1) + ' 回です',
+                '💡 小さいディスクから順番に移動することを意識してね',
+                '💡 焦らずゆっくり考えながらやってみよう'
+            ];
+            const randomHint = hintMessages[Math.floor(Math.random() * hintMessages.length)];
+            alert(randomHint);
+        }
+
+        // 初期化
+        initGame();
+    </script>
+</body>
+</html>
