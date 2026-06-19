@@ -304,6 +304,95 @@
             font-weight: bold;
         }
 
+        .auto-mode-panel {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .auto-mode-panel h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .speed-control label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+            min-width: 150px;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .speed-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .speed-control input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+
+        .speed-value {
+            color: #667eea;
+            font-weight: bold;
+            min-width: 50px;
+        }
+
+        .btn-auto {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .btn-auto:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-auto:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .auto-mode-status {
+            color: #667eea;
+            font-weight: bold;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .auto-mode-status.active {
+            display: block;
+        }
+
         @media (max-width: 600px) {
             h1 {
                 font-size: 1.8em;
@@ -358,6 +447,21 @@
             🎉 やったー！ すべてのディスクを移動できました！
         </div>
 
+        <div class="auto-mode-panel">
+            <h3>🤖 オートモード</h3>
+            <div class="speed-control">
+                <label for="speedSlider">スピード:</label>
+                <input type="range" id="speedSlider" min="1" max="10" value="5">
+                <span class="speed-value"><span id="speedDisplay">5</span>倍速</span>
+            </div>
+            <div>
+                <button class="btn-auto" id="autoButton" onclick="toggleAutoMode()">🤖 オートモードで解く</button>
+            </div>
+            <div class="auto-mode-status" id="autoStatus">
+                自動でディスクを移動中...
+            </div>
+        </div>
+
         <div class="game-board">
             <div class="peg-container">
                 <div class="peg-label">スタート</div>
@@ -407,6 +511,9 @@
         let draggedDisk = null;
         let sourcePeg = null;
         let draggedElement = null;
+        let isAutoMode = false;
+        let autoSpeed = 5;
+        let moveSequence = [];
 
         // ゲーム初期化
         function initGame() {
@@ -550,6 +657,10 @@
         // ゲームリセット
         function resetGame() {
             document.getElementById('successMessage').classList.remove('show');
+            isAutoMode = false;
+            moveSequence = [];
+            document.getElementById('autoButton').disabled = false;
+            document.getElementById('autoStatus').classList.remove('active');
             initGame();
         }
 
@@ -564,6 +675,78 @@
             ];
             const randomHint = hintMessages[Math.floor(Math.random() * hintMessages.length)];
             alert(randomHint);
+        }
+
+        // スピード変更ハンドラ
+        document.getElementById('speedSlider').addEventListener('input', (e) => {
+            autoSpeed = parseInt(e.target.value);
+            document.getElementById('speedDisplay').textContent = autoSpeed;
+        });
+
+        // ハノイの塔の解法アルゴリズム
+        function solveHanoi(n, source, destination, auxiliary) {
+            if (n === 1) {
+                moveSequence.push([source, destination]);
+                return;
+            }
+            
+            solveHanoi(n - 1, source, auxiliary, destination);
+            moveSequence.push([source, destination]);
+            solveHanoi(n - 1, auxiliary, destination, source);
+        }
+
+        // オートモード開始
+        async function toggleAutoMode() {
+            if (isAutoMode) {
+                return;
+            }
+
+            isAutoMode = true;
+            moveSequence = [];
+            
+            // 解法を生成
+            solveHanoi(NUM_DISKS, 0, 2, 1);
+            
+            const autoButton = document.getElementById('autoButton');
+            const autoStatus = document.getElementById('autoStatus');
+            
+            autoButton.disabled = true;
+            autoStatus.classList.add('active');
+            
+            // 各移動を実行
+            for (let i = 0; i < moveSequence.length; i++) {
+                const [fromPeg, toPeg] = moveSequence[i];
+                
+                // ペグが有効か確認
+                if (pegs[fromPeg].length === 0) {
+                    continue;
+                }
+                
+                const disk = pegs[fromPeg][pegs[fromPeg].length - 1];
+                
+                // ルールチェック
+                if (pegs[toPeg].length > 0 && pegs[toPeg][pegs[toPeg].length - 1] < disk) {
+                    continue;
+                }
+                
+                // ディスク移動
+                pegs[fromPeg].pop();
+                pegs[toPeg].push(disk);
+                moveCount++;
+                
+                renderGame();
+                
+                // スピードに応じた待機
+                const delayMs = Math.max(100, 800 - (autoSpeed - 1) * 70);
+                await new Promise(resolve => setTimeout(resolve, delayMs));
+            }
+            
+            // 完了
+            autoStatus.classList.remove('active');
+            autoButton.disabled = false;
+            isAutoMode = false;
+            
+            checkCompletion();
         }
 
         // 初期化
